@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arena IA — Comparador de Modelos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0f;
+    --bg2: #161616;
+    --bg3: #1e1e1e;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0ece4;
+    --text2: #9a9690;
+    --text3: #5a5752;
+    --accent: #d4a853;
+    --accent2: #b8893a;
+    --claude: #cc785c;
+    --chatgpt: #74aa9c;
+    --grok: #9b8ef0;
+    --gemini: #4a90d9;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Instrument Sans', sans-serif;
+    --serif: 'Instrument Serif', serif;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: rgba(15,15,15,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .logo-title {
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+
+  .logo-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .logo-badge {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--text3);
+    border: 1px solid var(--border2);
+    padding: 2px 7px;
+    border-radius: 999px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-config {
+    font-family: var(--sans);
+    font-size: 0.8rem;
+    color: var(--text2);
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+
+  .btn-config:hover {
+    border-color: var(--border2);
+    color: var(--text);
+    background: var(--bg3);
+  }
+
+  /* ─── MAIN ─── */
+  main {
+    flex: 1;
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  /* ─── PROMPT AREA ─── */
+  .prompt-section {
+    margin-bottom: 2rem;
+  }
+
+  .prompt-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--text3);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .prompt-box {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  textarea {
+    flex: 1;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    padding: 14px 18px;
+    resize: none;
+    min-height: 80px;
+    transition: border-color 0.15s;
+  }
+
+  textarea:focus {
+    outline: none;
+    border-color: var(--border2);
+  }
+
+  textarea::placeholder { color: var(--text3); }
+
+  .btn-send {
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #0f0f0f;
+    background: var(--accent);
+    border: none;
+    padding: 14px 24px;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-end;
+    min-height: 54px;
+  }
+
+  .btn-send:hover:not(:disabled) { background: var(--accent2); }
+  .btn-send:active:not(:disabled) { transform: scale(0.97); }
+  .btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ─── MODEL TOGGLES ─── */
+  .model-toggles {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 1.75rem;
+  }
+
+  .model-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+
+  .model-toggle .pip {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    opacity: 0.5;
+    transition: opacity 0.15s;
+  }
+
+  .model-toggle[data-model="claude"] .pip { background: var(--claude); }
+  .model-toggle[data-model="chatgpt"] .pip { background: var(--chatgpt); }
+  .model-toggle[data-model="grok"] .pip { background: var(--grok); }
+  .model-toggle[data-model="gemini"] .pip { background: var(--gemini); }
+
+  .model-toggle.on {
+    border-color: var(--border2);
+    color: var(--text);
+    background: var(--bg3);
+  }
+
+  .model-toggle.on .pip { opacity: 1; }
+
+  .model-toggle:hover {
+    border-color: var(--border2);
+    color: var(--text);
+  }
+
+  /* ─── EXAMPLES ─── */
+  .examples-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    align-items: center;
+  }
+
+  .examples-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-right: 4px;
+  }
+
+  .example-chip {
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    color: var(--text2);
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .example-chip:hover {
+    background: var(--bg3);
+    color: var(--text);
+    border-color: var(--border2);
+  }
+
+  /* ─── RESULTS GRID ─── */
+  .results-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+
+  /* ─── MODEL CARD ─── */
+  .model-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: border-color 0.2s;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .model-card:nth-child(1) { animation-delay: 0s; }
+  .model-card:nth-child(2) { animation-delay: 0.06s; }
+  .model-card:nth-child(3) { animation-delay: 0.12s; }
+  .model-card:nth-child(4) { animation-delay: 0.18s; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-model-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .card-pip {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .card-name {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text);
+    letter-spacing: 0.04em;
+  }
+
+  .card-model-tag {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    color: var(--text3);
+    letter-spacing: 0.04em;
+  }
+
+  .card-status {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .card-status.idle { color: var(--text3); }
+  .card-status.loading { color: var(--accent); animation: blink 1.2s ease-in-out infinite; }
+  .card-status.done { color: var(--chatgpt); }
+  .card-status.error { color: #e07070; }
+  .card-status.no-key { color: var(--text3); }
+
+  @keyframes blink {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  .card-body {
+    flex: 1;
+    padding: 16px;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--text);
+    min-height: 100px;
+  }
+
+  .card-body.placeholder {
+    color: var(--text3);
+    font-style: italic;
+    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .card-body strong { color: var(--text); font-weight: 600; }
+  .card-body em { color: var(--text2); }
+  .card-body code {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    background: var(--bg3);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+
+  .card-body p + p { margin-top: 0.7rem; }
+
+  .skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+  }
+
+  .skel-line {
+    height: 11px;
+    border-radius: 4px;
+    background: var(--bg3);
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+
+  @keyframes shimmer {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 0.7; }
+  }
+
+  .card-footer {
+    padding: 8px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .meta-pill {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    color: var(--text3);
+    letter-spacing: 0.04em;
+  }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    text-align: center;
+    padding: 5rem 2rem;
+    color: var(--text3);
+  }
+
+  .empty-state svg {
+    display: block;
+    margin: 0 auto 1.5rem;
+    opacity: 0.25;
+  }
+
+  .empty-state p {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--text3);
+  }
+
+  /* ─── CONFIG MODAL ─── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 520px;
+    margin: 1rem;
+    animation: modalIn 0.2s ease;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-title {
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    color: var(--text);
+  }
+
+  .modal-close {
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    font-size: 1.3rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.12s;
+  }
+
+  .modal-close:hover { background: var(--bg3); color: var(--text); }
+
+  .modal-body { padding: 20px; }
+
+  .modal-note {
+    font-size: 0.78rem;
+    color: var(--text3);
+    line-height: 1.5;
+    margin-bottom: 20px;
+    padding: 10px 14px;
+    background: var(--bg3);
+    border-radius: var(--radius);
+    border-left: 2px solid var(--border2);
+  }
+
+  .key-group {
+    margin-bottom: 16px;
+  }
+
+  .key-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text2);
+    margin-bottom: 7px;
+    letter-spacing: 0.04em;
+  }
+
+  .key-label .pip-sm {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+
+  .key-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 9px 14px;
+    transition: border-color 0.15s;
+    letter-spacing: 0.03em;
+  }
+
+  .key-input:focus { outline: none; border-color: var(--border2); }
+  .key-input::placeholder { color: var(--text3); letter-spacing: 0; }
+
+  .modal-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .btn-secondary {
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    color: var(--text2);
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 8px 18px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .btn-secondary:hover { background: var(--bg3); color: var(--text); border-color: var(--border2); }
+
+  .btn-primary {
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #0f0f0f;
+    background: var(--accent);
+    border: none;
+    padding: 8px 22px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .btn-primary:hover { background: var(--accent2); }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 10px 20px;
+    border-radius: 999px;
+    opacity: 0;
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 300;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-title">Arena <em>IA</em></span>
+    <span class="logo-badge">v1.0</span>
+  </div>
+  <div class="header-right">
+    <button class="btn-config" onclick="openModal()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+      Claves API
+    </button>
+  </div>
+</header>
+
+<main>
+
+  <!-- Toggles de modelos -->
+  <div class="model-toggles" id="modelToggles">
+    <button class="model-toggle on" data-model="claude" onclick="toggleModel(this)">
+      <span class="pip"></span> Claude
+    </button>
+    <button class="model-toggle on" data-model="chatgpt" onclick="toggleModel(this)">
+      <span class="pip"></span> ChatGPT
+    </button>
+    <button class="model-toggle on" data-model="grok" onclick="toggleModel(this)">
+      <span class="pip"></span> Grok
+    </button>
+    <button class="model-toggle on" data-model="gemini" onclick="toggleModel(this)">
+      <span class="pip"></span> Gemini
+    </button>
+  </div>
+
+  <!-- Ejemplos -->
+  <div class="examples-row">
+    <span class="examples-label">Ejemplos</span>
+    <button class="example-chip" onclick="setExample(this)">¿Qué es la conciencia?</button>
+    <button class="example-chip" onclick="setExample(this)">Explica la relatividad en 3 oraciones</button>
+    <button class="example-chip" onclick="setExample(this)">Escribe un haiku sobre el tiempo</button>
+    <button class="example-chip" onclick="setExample(this)">¿Cuál es el mejor lenguaje de programación?</button>
+    <button class="example-chip" onclick="setExample(this)">Dame un consejo de vida inesperado</button>
+  </div>
+
+  <!-- Input de pregunta -->
+  <div class="prompt-section">
+    <div class="prompt-label">Tu pregunta o tarea</div>
+    <div class="prompt-box">
+      <textarea id="promptInput" placeholder="Escribe aquí lo que quieres preguntarle a los modelos… (Ctrl+Enter para enviar)" rows="3" onkeydown="handleKey(event)"></textarea>
+      <button class="btn-send" id="sendBtn" onclick="sendToAll()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Preguntar
+      </button>
+    </div>
+  </div>
+
+  <!-- Resultados -->
+  <div id="resultsArea">
+    <div class="empty-state">
+      <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M12 8v4l3 3"/>
+        <path d="M3.05 11H1M23 11h-2.05M12 3V1M12 23v-2"/>
+      </svg>
+      <p>Selecciona modelos y escribe tu pregunta para empezar</p>
+    </div>
+  </div>
+
+</main>
+
+<!-- Modal de configuración -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Claves de API</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-note">
+        Tus claves se guardan únicamente en el almacenamiento local de tu navegador (localStorage) y nunca se envían a ningún servidor externo aparte del de cada proveedor.
+      </div>
+
+      <div class="key-group">
+        <div class="key-label">
+          <span class="pip-sm" style="background:var(--claude)"></span>
+          CLAUDE — Anthropic API Key
+        </div>
+        <input class="key-input" type="password" id="key-claude" placeholder="sk-ant-..." autocomplete="off">
+      </div>
+
+      <div class="key-group">
+        <div class="key-label">
+          <span class="pip-sm" style="background:var(--chatgpt)"></span>
+          CHATGPT — OpenAI API Key
+        </div>
+        <input class="key-input" type="password" id="key-chatgpt" placeholder="sk-..." autocomplete="off">
+      </div>
+
+      <div class="key-group">
+        <div class="key-label">
+          <span class="pip-sm" style="background:var(--grok)"></span>
+          GROK — xAI API Key
+        </div>
+        <input class="key-input" type="password" id="key-grok" placeholder="xai-..." autocomplete="off">
+      </div>
+
+      <div class="key-group">
+        <div class="key-label">
+          <span class="pip-sm" style="background:var(--gemini)"></span>
+          GEMINI — Google AI API Key
+        </div>
+        <input class="key-input" type="password" id="key-gemini" placeholder="AIza..." autocomplete="off">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="clearKeys()">Borrar todo</button>
+      <button class="btn-primary" onclick="saveKeys()">Guardar claves</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── ESTADO ───────────────────────────────────────────────
+const activeModels = new Set(['claude','chatgpt','grok','gemini']);
+
+const MODEL_CONFIG = {
+  claude:  { label: 'Claude',   tag: 'claude-opus-4-5',        color: 'var(--claude)' },
+  chatgpt: { label: 'ChatGPT',  tag: 'gpt-4o',                 color: 'var(--chatgpt)' },
+  grok:    { label: 'Grok',     tag: 'grok-2',                 color: 'var(--grok)' },
+  gemini:  { label: 'Gemini',   tag: 'gemini-2.0-flash',       color: 'var(--gemini)' },
+};
+
+// ─── CLAVES ───────────────────────────────────────────────
+function loadKeys() {
+  ['claude','chatgpt','grok','gemini'].forEach(id => {
+    const val = localStorage.getItem('arena_key_' + id) || '';
+    const el = document.getElementById('key-' + id);
+    if (el) el.value = val;
+  });
+}
+
+function saveKeys() {
+  ['claude','chatgpt','grok','gemini'].forEach(id => {
+    const val = document.getElementById('key-' + id).value.trim();
+    if (val) localStorage.setItem('arena_key_' + id, val);
+    else localStorage.removeItem('arena_key_' + id);
+  });
+  closeModal();
+  showToast('Claves guardadas ✓');
+}
+
+function clearKeys() {
+  ['claude','chatgpt','grok','gemini'].forEach(id => {
+    localStorage.removeItem('arena_key_' + id);
+    document.getElementById('key-' + id).value = '';
+  });
+  showToast('Claves eliminadas');
+}
+
+function getKey(id) {
+  return localStorage.getItem('arena_key_' + id) || '';
+}
+
+// ─── MODAL ────────────────────────────────────────────────
+function openModal() {
+  loadKeys();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+// ─── TOAST ────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ─── TOGGLES ──────────────────────────────────────────────
+function toggleModel(btn) {
+  const m = btn.dataset.model;
+  if (activeModels.has(m)) {
+    if (activeModels.size === 1) { showToast('Debe haber al menos un modelo activo'); return; }
+    activeModels.delete(m);
+    btn.classList.remove('on');
+  } else {
+    activeModels.add(m);
+    btn.classList.add('on');
+  }
+}
+
+// ─── EJEMPLOS ─────────────────────────────────────────────
+function setExample(btn) {
+  document.getElementById('promptInput').value = btn.textContent;
+  document.getElementById('promptInput').focus();
+}
+
+// ─── TECLAS ───────────────────────────────────────────────
+function handleKey(e) {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendToAll();
+}
+
+// ─── RENDER MARKDOWN SIMPLE ───────────────────────────────
+function renderMd(text) {
+  let html = text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`(.+?)`/g,'<code>$1</code>')
+    .replace(/\n\n/g,'</p><p>')
+    .replace(/\n/g,'<br>');
+  return '<p>' + html + '</p>';
+}
+
+// ─── LLAMADAS A LAS APIS ──────────────────────────────────
+async function callClaude(prompt, key) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-calls': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-opus-4-5',
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw new Error(e.error?.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return { text: data.content.map(b => b.text||'').join(''), tokens: data.usage?.output_tokens };
+}
+
+async function callChatGPT(prompt, key) {
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({
+      model: 'gpt-4o',
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw new Error(e.error?.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return { text: data.choices[0].message.content, tokens: data.usage?.completion_tokens };
+}
+
+async function callGrok(prompt, key) {
+  const res = await fetch('https://api.x.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({
+      model: 'grok-2',
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw new Error(e.error?.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return { text: data.choices[0].message.content, tokens: data.usage?.completion_tokens };
+}
+
+async function callGemini(prompt, key) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw new Error(e.error?.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('') || '';
+  const tokens = data.usageMetadata?.candidatesTokenCount;
+  return { text, tokens };
+}
+
+const CALLERS = { claude: callClaude, chatgpt: callChatGPT, grok: callGrok, gemini: callGemini };
+
+// ─── ENVÍO PARALELO ───────────────────────────────────────
+async function sendToAll() {
+  const prompt = document.getElementById('promptInput').value.trim();
+  if (!prompt) { showToast('Escribe una pregunta primero'); return; }
+
+  const models = [...activeModels];
+  const sendBtn = document.getElementById('sendBtn');
+  sendBtn.disabled = true;
+
+  const area = document.getElementById('resultsArea');
+  area.innerHTML = '';
+
+  const grid = document.createElement('div');
+  grid.className = 'results-grid';
+  area.appendChild(grid);
+
+  // Crear tarjetas
+  models.forEach(m => {
+    const cfg = MODEL_CONFIG[m];
+    const card = document.createElement('div');
+    card.className = 'model-card';
+    card.id = 'card-' + m;
+    card.innerHTML = `
+      <div class="card-header">
+        <div class="card-model-info">
+          <span class="card-pip" style="background:${cfg.color}"></span>
+          <span class="card-name">${cfg.label}</span>
+          <span class="card-model-tag">${cfg.tag}</span>
+        </div>
+        <span class="card-status loading" id="status-${m}">pensando…</span>
+      </div>
+      <div class="skeleton" id="body-${m}">
+        <div class="skel-line" style="width:88%"></div>
+        <div class="skel-line" style="width:70%"></div>
+        <div class="skel-line" style="width:82%"></div>
+        <div class="skel-line" style="width:55%"></div>
+      </div>
+      <div class="card-footer" id="footer-${m}"></div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // Llamadas en paralelo
+  const t0 = Date.now();
+
+  await Promise.all(models.map(async m => {
+    const key = getKey(m);
+    const statusEl = document.getElementById('status-' + m);
+    const bodyEl   = document.getElementById('body-' + m);
+    const footerEl = document.getElementById('footer-' + m);
+
+    if (!key) {
+      bodyEl.className = 'card-body placeholder';
+      bodyEl.textContent = 'Sin clave API configurada';
+      statusEl.textContent = 'sin clave';
+      statusEl.className = 'card-status no-key';
+      return;
+    }
+
+    const ts = Date.now();
+    try {
+      const { text, tokens } = await CALLERS[m](prompt, key);
+      const elapsed = ((Date.now() - ts) / 1000).toFixed(1);
+
+      bodyEl.className = 'card-body';
+      bodyEl.innerHTML = renderMd(text);
+      statusEl.textContent = 'listo';
+      statusEl.className = 'card-status done';
+      footerEl.innerHTML = `
+        <span class="meta-pill">${elapsed}s</span>
+        ${tokens ? `<span class="meta-pill">${tokens} tokens</span>` : ''}
+      `;
+    } catch(e) {
+      const friendly = friendlyError(e.message, m);
+      bodyEl.className = 'card-body';
+      bodyEl.innerHTML =
+        '<div style="display:flex;flex-direction:column;gap:8px;">' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+        '<span style="font-size:1.1rem">&#x26A0;&#xFE0F;</span>' +
+        '<span style="color:#e07070;font-size:0.88rem;font-weight:500">' + friendly.title + '</span>' +
+        '</div>' +
+        '<span style="color:var(--text3);font-size:0.78rem;line-height:1.5">' + friendly.detail + '</span>' +
+        (friendly.link ? '<a href="' + friendly.link.url + '" target="_blank" style="color:var(--accent);font-size:0.75rem;font-family:var(--mono);text-decoration:none;opacity:0.8">' + friendly.link.label + ' &#x2197;</a>' : '') +
+        '</div>';
+      statusEl.textContent = 'error';
+      statusEl.className = 'card-status error';
+    }
+  }));
+
+  sendBtn.disabled = false;
+}
+
+// ─── MENSAJES DE ERROR AMIGABLES ─────────────────────────────
+function friendlyError(msg, model) {
+  const m = msg.toLowerCase();
+  if (m.includes('failed to fetch') || m.includes('networkerror') || m.includes('cors')) {
+    return {
+      title: 'No se pudo conectar',
+      detail: 'El navegador bloqueó la solicitud (CORS). Abre esta app desde un servidor web, no desde un archivo local. Prueba subirla a Netlify o GitHub Pages.',
+      link: { url: 'https://app.netlify.com/drop', label: 'Ir a Netlify Drop' }
+    };
+  }
+  if (m.includes('quota') || m.includes('exceeded') || m.includes('rate limit') || m.includes('429')) {
+    const links = {
+      chatgpt: { url: 'https://platform.openai.com/settings/organization/billing', label: 'Agregar créditos en OpenAI' },
+      gemini:  { url: 'https://aistudio.google.com/app/plan', label: 'Ver plan en Google AI Studio' },
+      grok:    { url: 'https://console.x.ai', label: 'Revisar cuenta en xAI' },
+      claude:  { url: 'https://console.anthropic.com/settings/plans', label: 'Ver plan en Anthropic' },
+    };
+    return {
+      title: 'Cuota de API agotada',
+      detail: 'Tu cuenta no tiene créditos disponibles o alcanzaste el límite del plan gratuito. Necesitas agregar un método de pago.',
+      link: links[model]
+    };
+  }
+  if (m.includes('401') || m.includes('unauthorized') || m.includes('invalid api key') || m.includes('authentication')) {
+    return {
+      title: 'Clave API inválida',
+      detail: 'La clave ingresada no es válida o fue revocada. Verifica que la copiaste completa y sin espacios.',
+    };
+  }
+  if (m.includes('403') || m.includes('forbidden') || m.includes('permission')) {
+    return {
+      title: 'Acceso denegado (403)',
+      detail: 'Tu clave no tiene permisos para usar este modelo. Puede requerir un plan de pago o acceso especial.',
+    };
+  }
+  if (m.includes('404') || m.includes('not found')) {
+    return {
+      title: 'Modelo no encontrado',
+      detail: 'El modelo solicitado no existe o cambió de nombre. Puede que requiera actualización.',
+    };
+  }
+  return { title: 'Error inesperado', detail: msg };
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+loadKeys();
+
+// Abrir modal si no hay ninguna clave guardada
+const hasAnyKey = ['claude','chatgpt','grok','gemini'].some(id => localStorage.getItem('arena_key_' + id));
+if (!hasAnyKey) {
+  setTimeout(openModal, 400);
+}
+</script>
+</body>
+</html>

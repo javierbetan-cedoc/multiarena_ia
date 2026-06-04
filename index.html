@@ -836,13 +836,13 @@ function renderMd(text) {
 
 // ─── LLAMADAS A LAS APIS ──────────────────────────────────
 async function callClaude(prompt, key) {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const PROXY = 'https://multiarena-ia.javierbetancourtnova.workers.dev';
+  const res = await fetch(PROXY, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'x-api-key': key,
       'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-calls': 'true'
     },
     body: JSON.stringify({
       model: 'claude-opus-4-5',
@@ -852,7 +852,7 @@ async function callClaude(prompt, key) {
   });
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
-    throw new Error(e.error?.message || `HTTP ${res.status}`);
+    throw new Error(e.error?.message || 'HTTP ' + res.status);
   }
   const data = await res.json();
   return { text: data.content.map(b => b.text||'').join(''), tokens: data.usage?.output_tokens };

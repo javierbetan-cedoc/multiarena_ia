@@ -883,12 +883,13 @@ async function callGrok(prompt, key) {
     body: JSON.stringify({
       model: 'grok-2-1212',
       max_tokens: 1024,
-      messages: [{ role: 'user', content: prompt }]
+      stream: false,
+      messages: [{ role: 'system', content: 'You are a helpful assistant.' }, { role: 'user', content: prompt }]
     })
   });
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
-    throw new Error(e.error?.message || `HTTP ${res.status}`);
+    throw new Error(e.error?.message || 'HTTP ' + res.status);
   }
   const data = await res.json();
   return { text: data.choices[0].message.content, tokens: data.usage?.completion_tokens };

@@ -743,7 +743,7 @@ const activeModels = new Set(['claude','chatgpt','grok','gemini']);
 const MODEL_CONFIG = {
   claude:  { label: 'Claude',   tag: 'claude-opus-4-5',        color: 'var(--claude)' },
   chatgpt: { label: 'ChatGPT',  tag: 'gpt-4o',                 color: 'var(--chatgpt)' },
-  grok:    { label: 'Grok',     tag: 'grok-2-1212',                 color: 'var(--grok)' },
+  grok:    { label: 'Grok',     tag: 'grok-beta',                 color: 'var(--grok)' },
   gemini:  { label: 'Gemini',   tag: 'gemini-2.0-flash',       color: 'var(--gemini)' },
 };
 
@@ -881,7 +881,7 @@ async function callGrok(prompt, key) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
     body: JSON.stringify({
-      model: 'grok-2-1212',
+      model: 'grok-beta',
       max_tokens: 1024,
       stream: false,
       messages: [{ role: 'system', content: 'You are a helpful assistant.' }, { role: 'user', content: prompt }]
